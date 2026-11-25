@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sysbet"
+version = "0.1.0"
+description = "Hygro-mechanical analysis of drying concrete prisms with OOFEM"
+requires-python = ">=3.11"          # tomllib
+dependencies = ["numpy", "matplotlib"]
+
+[project.optional-dependencies]
+gui = ["PySide6"]
+test = ["pytest"]
+
+[project.scripts]
+sysbet = "sysbet.cli:main"
+
+[project.gui-scripts]
+sysbet-gui = "sysbet_gui.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["sysbet*", "sysbet_gui*"]
+
+[tool.setuptools.package-data]
+sysbet = ["defaults/*.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
