@@ -12,3 +12,5 @@ runs/
 *.vtu
 *.pvd
 *.progress.jsonl
+# recorded OOFEM outputs used as test data
+!tests/data/*
