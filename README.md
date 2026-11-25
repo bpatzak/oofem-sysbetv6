@@ -64,6 +64,10 @@ python3 -m venv .venv
   The curve is drawn dashed while the analysis runs. When the run ends, the final curve
   is read with `extractor.py` and drawn solid.
 - **Stop:** kills the OOFEM processes.
+- **Logs:** the panel below the chart opens on the *Summary* tab, with time-stamped
+  messages: run start, the result or error of every specimen and the end of the run.
+  The complete OOFEM output of each specimen is in its own tab, and also in `oofem.log`
+  in its run directory.
 
 **Experimental data and output**
 
@@ -74,6 +78,10 @@ python3 -m venv .venv
   - save and open a study (JSON: specimens, options, CSV files and their assignments);
   - export the chart (PNG, PDF or SVG);
   - export the results (CSV).
+
+**Help:** *Help → User guide* (F1) opens the user guide in a separate window
+(`sysbet_gui/resources/help.html`). *Help → About* shows the version and the OOFEM
+executable in use.
 
 ### Command line (no GUI)
 
