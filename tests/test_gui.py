@@ -89,3 +89,13 @@ def test_help_window_is_reused_and_navigates(window, app):
     window.show_help()
     assert window.help_window is helpwin
     helpwin.close()
+
+
+def test_about_box_content(window, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    shown = {}
+    monkeypatch.setattr(QMessageBox, "about",
+                        lambda parent, title, text: shown.update(title=title, text=text))
+    window.show_about()
+    assert shown["title"] == "About SysbetV6"
+    assert "0.1.0" in shown["text"] and "Department of Mechanics" in shown["text"]

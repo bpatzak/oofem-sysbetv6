@@ -26,6 +26,7 @@ from sysbet.progress import format_duration
 from sysbet.results import write_csv
 from sysbet.settings import Settings
 
+from .about import show_about
 from .appinfo import APP_NAME, COPYRIGHT
 from .help_window import HelpWindow
 from .log_panel import LogPanel
@@ -236,6 +237,8 @@ class MainWindow(QMainWindow):
 
         m = self.menuBar().addMenu("&Help")
         action(m, "&User guide", self.show_help, QKeySequence.HelpContents)
+        m.addSeparator()
+        action(m, f"&About {APP_NAME}", self.show_about)
 
     # ================================================================== specimens
     def _color_for(self, name):
@@ -513,6 +516,9 @@ class MainWindow(QMainWindow):
         if self.help_window is None:
             self.help_window = HelpWindow(self)
         self.help_window.show_section(anchor)
+
+    def show_about(self):
+        show_about(self, self.settings.resolve_oofem())
 
     def edit_settings(self):
         dlg = SettingsDialog(self.settings, self)
