@@ -3,29 +3,32 @@
 Layout:
   left   specimen table (name and full dimensions a, b, L in mm), VTK switch, Run/Stop,
          progress panels of the running analyses, experimental data list
-  right  strain-time chart above the OOFEM console output
+  right  strain-time chart above the log panel (run summary + OOFEM output per specimen)
 
 The window only collects the user input into a sysbet.model.Study; generating the inputs,
 running OOFEM and reading results is done by the sysbet package (through RunController).
 """
+import time
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QColor, QFontDatabase, QKeySequence
+from PySide6.QtGui import QAction, QColor, QKeySequence
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QDialogButtonBox, QFileDialog, QFormLayout, QGroupBox,
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow,
-                               QMessageBox, QPlainTextEdit, QPushButton, QScrollArea,
+                               QMessageBox, QPushButton, QScrollArea,
                                QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout,
                                QWidget)
 
 from sysbet.expdata import load_csv
 from sysbet.model import Specimen, Study
+from sysbet.progress import format_duration
 from sysbet.results import write_csv
 from sysbet.settings import Settings
 
+from .log_panel import LogPanel
 from .plot_widget import PALETTE, StrainPlot
-from .progress_widget import SpecimenProgress
+from .progress_widget import STATUS, SpecimenProgress
 from .run_controller import RunController
 
 SPEC_COLUMNS = ["", "Name", "a [mm]", "b [mm]", "L [mm]"]
@@ -91,6 +94,8 @@ class MainWindow(QMainWindow):
         self.histories = {}       # specimen name -> final StrainHistory
         self.progress = {}        # specimen name -> SpecimenProgress
         self.exp_series = []      # loaded ExperimentalSeries, in table order
+        self.last_snapshot = {}   # specimen name -> last progress Snapshot of the run
+        self.run_started = None   # time.monotonic() at the start of the run
 
         self.controller = RunController(self)
         self.controller.updated.connect(self._on_updated)
@@ -183,17 +188,12 @@ class MainWindow(QMainWindow):
         scroll.setWidgetResizable(True)
         scroll.setMinimumWidth(540)
 
-        # --- right side: chart and console
+        # --- right side: chart and log panel (summary tab + OOFEM output per specimen)
         self.plot = StrainPlot()
-        self.console = QPlainTextEdit()
-        self.console.setReadOnly(True)
-        self.console.setMaximumBlockCount(5000)
-        self.console.setLineWrapMode(QPlainTextEdit.NoWrap)
-        self.console.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
-        self.console.setPlaceholderText("OOFEM output")
+        self.logs = LogPanel()
         right = QSplitter(Qt.Vertical)
         right.addWidget(self.plot)
-        right.addWidget(self.console)
+        right.addWidget(self.logs)
         right.setSizes([600, 160])
 
         main = QSplitter(Qt.Horizontal)
@@ -546,7 +546,16 @@ class MainWindow(QMainWindow):
             # empty curve now, so the legend keeps the order of the specimen table
             self.plot.set_simulation(spec.name, self._color_for(spec.name), [], [], final=False)
         self.plot.redraw()
-        self.console.clear()
+        names = [s.name for s in study.enabled_specimens()]
+        self.logs.reset_logs(names)
+        self.last_snapshot = {}
+        self.run_started = time.monotonic()
+        self.logs.add_summary(
+            f"Run started: {len(names)} specimen(s), {study.nsteps()} time steps, "
+            f"VTK output {'on' if study.vtk else 'off'}\n"
+            f"OOFEM: {exe}\nRun directory: {self.settings.workdir}\n" +
+            "\n".join(f"  {s.name}: {s.a * 1e3:g} x {s.b * 1e3:g} x {s.L * 1e3:g} mm"
+                      for s in study.enabled_specimens()))
         self._set_running(True)
         self.statusBar().showMessage(f"Running {len(study.enabled_specimens())} "
                                      f"analyses in {self.settings.workdir}")
@@ -562,6 +571,8 @@ class MainWindow(QMainWindow):
 
     def _on_updated(self, name, snap):
         self.progress[name].update_snapshot(snap)
+        self.last_snapshot[name] = snap
+        self.logs.set_log_status(name, STATUS.get(snap.status, ("?",))[0])
         if snap.times and name not in self.histories:
             self.plot.set_simulation(name, self._color_for(name), snap.times,
                                      [float("nan") if s is None else s for s in snap.strain],
@@ -574,31 +585,27 @@ class MainWindow(QMainWindow):
             self.plot.set_simulation(name, self._color_for(name), history.t, history.strain,
                                      final=True)
             self.plot.redraw()
-            self._log(f"[{name}] finished: {len(history.t)} steps, final strain "
-                      f"{history.strain[-1]:.4e}\n")
+            snap = self.last_snapshot.get(name)
+            took = f" in {format_duration(snap.elapsed)}" if snap and snap.elapsed else ""
+            self.logs.add_summary(
+                f"{name}: finished{took}, {len(history.t)} steps, final strain "
+                f"{history.strain[-1]:.4e} at t = {history.t[-1]:g} d")
         else:
             self.progress[name].set_error(error)
-            self._log(f"[{name}] {error}\n")
+            snap = self.last_snapshot.get(name)
+            at = f" (at step {snap.step} / {snap.nsteps})" if snap and snap.step else ""
+            self.logs.add_summary(f"{name}: {error}{at}")
 
     def _on_all_finished(self):
         self._set_running(False)
         done = len(self.histories)
-        self.statusBar().showMessage(f"Finished: {done} of {len(self.progress)} analyses "
-                                     f"succeeded")
+        message = f"{done} of {len(self.progress)} analyses succeeded"
+        self.statusBar().showMessage(f"Finished: {message}")
+        self.logs.add_summary(f"Run finished: {message}, total time "
+                              f"{format_duration(time.monotonic() - self.run_started)}")
 
     def _on_output(self, name, text):
-        # prefix every line with the specimen name; the runs write in parallel
-        self._log("".join(f"[{name}] {ln}\n" for ln in text.splitlines()))
-
-    def _log(self, text):
-        # follow the output only if the view is at the end (the user may be reading above);
-        # the explicit scroll is needed once old lines are dropped (maximumBlockCount)
-        bar = self.console.verticalScrollBar()
-        follow = bar.value() >= bar.maximum() - 2
-        # appendPlainText starts a new block itself, so the final newline is dropped
-        self.console.appendPlainText(text.rstrip("\n"))
-        if follow:
-            bar.setValue(bar.maximum())
+        self.logs.append_log(name, text)
 
     def closeEvent(self, event):
         if self.controller.is_running():

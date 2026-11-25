@@ -60,3 +60,20 @@ def test_progress_panel_shows_snapshot(app):
                                solver_status="converged", iters=3, elapsed=12.0))
     assert w.bar.text().startswith("step 7 / 35")
     assert "running" in w.status.text() and "3 iterations" in w.solver.text()
+
+
+def test_log_panel_summary_first_and_specimen_tabs(app):
+    from sysbet_gui.log_panel import LogPanel
+    panel = LogPanel()
+    panel.reset_logs(["small", "large"])
+    panel.setCurrentIndex(2)
+    panel.reset_logs(["small", "large"])          # a new run replaces the tabs
+    assert [panel.tabText(i) for i in range(panel.count())] == ["Summary", "small", "large"]
+    assert panel.currentIndex() == 0              # the summary is shown by default
+    panel.append_log("large", "Solving [step number 1, time 1e-2]\n")
+    panel.set_log_status("large", "▶")
+    panel.add_summary("Run started\n  small: 100 x 100 x 400 mm")
+    assert panel.tabText(2) == "▶ large"
+    assert panel.logs["large"].toPlainText() == "Solving [step number 1, time 1e-2]"
+    lines = panel.summary.toPlainText().splitlines()
+    assert lines[0].endswith("Run started") and lines[1].strip() == "small: 100 x 100 x 400 mm"
