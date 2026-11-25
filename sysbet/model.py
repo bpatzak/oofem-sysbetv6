@@ -84,6 +84,9 @@ class Study:
     tm_overrides: dict = field(default_factory=dict)
     sm_overrides: dict = field(default_factory=dict)
     experiments: list = field(default_factory=list)   # paths of experimental CSV files
+    # experimental series assigned to a specimen (drawn in its colour for comparison):
+    # "<csv path>::<series label>" -> specimen name
+    experiment_links: dict = field(default_factory=dict)
 
     def enabled_specimens(self):
         return [s for s in self.specimens if s.enabled]

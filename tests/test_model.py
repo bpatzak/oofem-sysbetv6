@@ -37,7 +37,8 @@ def test_deep_merge_does_not_modify_base():
 
 
 def test_save_load_roundtrip(tmp_path):
-    study = Study(vtk=True, experiments=["exp.csv"], tm_overrides={"rh_env": 0.6})
+    study = Study(vtk=True, experiments=["exp.csv"], tm_overrides={"rh_env": 0.6},
+                  experiment_links={"exp.csv::small": "small 100x100x400"})
     study.specimens.append(Specimen("third", 0.2, 0.2, 0.8, enabled=False))
     study.save(tmp_path / "s.json")
     assert Study.load(tmp_path / "s.json") == study
