@@ -26,6 +26,7 @@ from sysbet.progress import format_duration
 from sysbet.results import write_csv
 from sysbet.settings import Settings
 
+from .appinfo import APP_NAME, COPYRIGHT
 from .log_panel import LogPanel
 from .plot_widget import PALETTE, StrainPlot
 from .progress_widget import STATUS, SpecimenProgress
@@ -86,7 +87,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("SysbetV6 – hygro-mechanical analysis of concrete prisms")
+        self.setWindowTitle(f"{APP_NAME} – hygro-mechanical analysis of concrete prisms")
         self.settings = Settings.load()
         self.study = Study()
         self.study_path = None
@@ -202,6 +203,10 @@ class MainWindow(QMainWindow):
         main.setSizes([580, 820])
         self.setCentralWidget(main)
         self.statusBar().showMessage("Ready")
+        # bottom line: copyright (permanent, right side; messages appear on the left)
+        copyright_label = QLabel(COPYRIGHT)
+        copyright_label.setStyleSheet("color: palette(placeholder-text); padding: 0 6px;")
+        self.statusBar().addPermanentWidget(copyright_label)
         self.resize(1400, 860)
 
     def _build_menu(self):
@@ -437,7 +442,7 @@ class MainWindow(QMainWindow):
             self.add_csv(path, study.experiment_links)
         self._update_experiments_plot()
         title = Path(self.study_path).name if self.study_path else "new study"
-        self.setWindowTitle(f"SysbetV6 – {title}")
+        self.setWindowTitle(f"{APP_NAME} – {title}")
 
     def new_study(self):
         if self._busy():
@@ -477,7 +482,7 @@ class MainWindow(QMainWindow):
         if path:
             self.study_path = path
             self.save_study()
-            self.setWindowTitle(f"SysbetV6 – {Path(path).name}")
+            self.setWindowTitle(f"{APP_NAME} – {Path(path).name}")
 
     def export_chart(self):
         path, _ = QFileDialog.getSaveFileName(self, "Export chart", "strain.png",
