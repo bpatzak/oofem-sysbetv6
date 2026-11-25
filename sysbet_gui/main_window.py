@@ -591,8 +591,14 @@ class MainWindow(QMainWindow):
         self._log("".join(f"[{name}] {ln}\n" for ln in text.splitlines()))
 
     def _log(self, text):
+        # follow the output only if the view is at the end (the user may be reading above);
+        # the explicit scroll is needed once old lines are dropped (maximumBlockCount)
+        bar = self.console.verticalScrollBar()
+        follow = bar.value() >= bar.maximum() - 2
         # appendPlainText starts a new block itself, so the final newline is dropped
         self.console.appendPlainText(text.rstrip("\n"))
+        if follow:
+            bar.setValue(bar.maximum())
 
     def closeEvent(self, event):
         if self.controller.is_running():
