@@ -1,0 +1,14 @@
+# Windows download markers
+*:Zone.Identifier
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+# analysis runs and OOFEM outputs
+runs/
+*.out
+*.vtu
+*.pvd
+*.progress.jsonl
