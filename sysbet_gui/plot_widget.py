@@ -9,7 +9,10 @@ Encoding:
 * single y axis (strain [-]), time on a log axis by default (0.01 to 36500 days).
 Hovering shows the nearest data point.
 """
+import contextlib
+
 import numpy as np
+from matplotlib.backend_tools import Cursors
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
 from matplotlib.figure import Figure
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QVBoxLayout, QWidget
@@ -24,15 +27,41 @@ GRID = "#e5e5e5"
 HOVER_RADIUS_PX = 10
 
 
+# Cursor handling.  An explicitly set Qt cursor is rendered by Qt from the cursor theme;
+# on some platforms (e.g. Wayland in WSLg with display scaling) it is then drawn much
+# larger than the system cursor.  Matplotlib sets the arrow cursor explicitly after every
+# slow redraw (via a temporary "wait" cursor), so after an analysis finished the cursor
+# over the chart became big.  The canvas below therefore *unsets* its cursor for the
+# normal pointer (the system cursor is inherited) and the toolbar skips the wait cursor
+# (redraws of this chart are short).  Zoom/pan modes still set their own cursors.
+
+class Canvas(FigureCanvasQTAgg):
+    """Qt canvas that inherits the system cursor instead of setting the arrow itself."""
+
+    def set_cursor(self, cursor):
+        if cursor == Cursors.POINTER:
+            self.unsetCursor()
+        else:
+            super().set_cursor(cursor)
+
+
+class Toolbar(NavigationToolbar2QT):
+    """Navigation toolbar without the temporary wait cursor during redraws."""
+
+    @contextlib.contextmanager
+    def _wait_cursor_for_draw_cm(self):
+        yield
+
+
 class StrainPlot(QWidget):
     """Matplotlib chart embedded in Qt, with toolbar and log/linear time axis switch."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.figure = Figure(figsize=(7, 5), layout="constrained")
-        self.canvas = FigureCanvasQTAgg(self.figure)
+        self.canvas = Canvas(self.figure)
         self.ax = self.figure.add_subplot()
-        self.toolbar = NavigationToolbar2QT(self.canvas, self)
+        self.toolbar = Toolbar(self.canvas, self)
         self.logx = QCheckBox("Logarithmic time axis")
         self.logx.setChecked(True)
         self.logx.toggled.connect(self.redraw)
