@@ -16,32 +16,108 @@ node on the prism axis at z = L/2 divided by L/2.
 
 ## Installation
 
-Python 3.11 or newer is needed.
+You need:
+
+- **Python 3.11 or newer.** On Ubuntu/Debian, also install the `venv` module:
+  `sudo apt install python3-venv`.
+- **An OOFEM build with the DSS solver.** See [OOFEM](#oofem) below.
+
+### 1. Get the sources
+
+```
+git clone https://github.com/bpatzak/oofem-sysbetv6.git SysbetV6
+cd SysbetV6
+```
+
+### 2. Create a virtual environment
+
+The Python dependencies (PySide6, matplotlib, numpy) are installed into a virtual
+environment: a private Python installation in the directory `.venv` inside the
+project.
+
+`.venv` is **not part of the repository**. Every user creates it once after cloning, and
+git ignores it.
+
+Linux / macOS:
 
 ```
 python3 -m venv .venv
-.venv/bin/pip install -e ".[gui,test]"
+.venv/bin/pip install --upgrade pip
+.venv/bin/pip install -e ".[gui]"
 ```
 
-**OOFEM requirements**
+Windows (PowerShell):
 
-- **DSS solver:** the mechanical input uses the DSS sparse solver (`lstype 4 smtype 8`),
-  so OOFEM must be built with `USE_DSS=ON`.
-- **Live progress:** the build must also include the `progress` export module, which
-  the live progress needs.
+```
+py -3 -m venv .venv
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\pip install -e ".[gui]"
+```
 
-**Where the application finds OOFEM:** it uses the first of these that exists:
+`pip install -e ".[gui]"` installs:
+
+- the `sysbet` package in editable mode, so changes to the sources take effect without
+  reinstalling;
+- its dependencies;
+- PySide6 for the GUI, about 200 MB.
+
+**Optional variants:**
+
+- **Command line only:** without the GUI, `pip install -e .` is enough.
+- **Running the tests:** use `".[gui,test]"` to also install pytest.
+
+To use the environment, either call its programs directly (`.venv/bin/...`, as in the
+examples below) or activate it in the shell first:
+
+- Linux / macOS: `source .venv/bin/activate`
+- Windows: `.venv\Scripts\activate`
+
+After activation, `python`, `sysbet` and `sysbet-gui` refer to the environment.
+
+### 3. Check the installation
+
+```
+.venv/bin/sysbet prepare --workdir /tmp/sysbet-check   # writes OOFEM inputs, no OOFEM run
+.venv/bin/sysbet-gui                                    # starts the GUI
+```
+
+With the test extra installed, `.venv/bin/python -m pytest` runs the tests.
+
+### OOFEM
+
+The analysis needs an OOFEM build that has both of the following:
+
+- **the DSS sparse solver:** the mechanical input uses `lstype 4 smtype 8`. DSS is off
+  by default, so enable it with `-DUSE_DSS=ON`;
+- **the `progress` export module:** it provides the live progress. Until it is merged
+  into the official OOFEM sources, it is in the `devel` branch of
+  https://github.com/bpatzak/oofem.
+
+Example build (release mode, sm and tm modules are on by default):
+
+```
+git clone -b devel https://github.com/bpatzak/oofem.git
+cmake -S oofem -B oofem/build -DCMAKE_BUILD_TYPE=Release -DUSE_DSS=ON
+cmake --build oofem/build -j
+```
+
+The executable is then `oofem/build/oofem`.
+
+**Where the application finds OOFEM.** It uses the first of these that exists:
 
 1. the `OOFEM_EXE` environment variable;
-2. *File → Settings*, stored in `~/.config/sysbet/settings.json`;
+2. *File → Settings* in the GUI, stored in `~/.config/sysbet/settings.json`;
 3. `oofem` on `PATH`.
+
+**Wrong build.** If the selected build lacks DSS, the analysis stops at the start. The
+GUI then reports "this OOFEM build has no DSS solver".
 
 ## Usage
 
 ### Desktop application
 
 ```
-.venv/bin/python -m sysbet_gui [study.json]
+.venv/bin/sysbet-gui [study.json]           # or: .venv/bin/python -m sysbet_gui
 ```
 
 **Setting up the analysis**
@@ -86,8 +162,8 @@ executable in use.
 ### Command line (no GUI)
 
 ```
-.venv/bin/python -m sysbet run [study.json] --workdir runs --oofem /path/to/oofem [--vtk]
-.venv/bin/python -m sysbet prepare [study.json] --workdir runs     # inputs only
+.venv/bin/sysbet run [study.json] --workdir runs --oofem /path/to/oofem [--vtk]
+.venv/bin/sysbet prepare [study.json] --workdir runs     # inputs only
 ```
 
 `run` writes `strain_<specimen>.csv` with the columns time [d], strain [–] and u_z [m].
