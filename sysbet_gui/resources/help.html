@@ -1,0 +1,228 @@
+<html>
+<head>
+<!-- User guide of the SysbetV6 desktop application, shown by help_window.py in a
+     QTextBrowser (Qt supports a subset of HTML 4 and CSS 2.1). -->
+<style>
+  body  { font-size: 10.5pt; }
+  h1    { font-size: 17pt; }
+  h2    { font-size: 13.5pt; margin-top: 18px; }
+  h3    { font-size: 11.5pt; margin-top: 12px; }
+  code, pre { font-family: monospace; }
+  pre   { background: #f2f2f2; padding: 6px; }
+  td, th { padding: 2px 8px; }
+  th    { text-align: left; }
+  .note { color: #555555; }
+</style>
+</head>
+<body>
+
+<h1>SysbetV6 – user guide</h1>
+<p>SysbetV6 computes the <b>shrinkage strain of drying concrete prisms</b> of several
+sizes with the finite element program OOFEM. It then compares the computed strain–time
+curves with experimental data.</p>
+
+<p><b>Contents:</b>
+<a href="#quick">Quick start</a> ·
+<a href="#model">What is computed</a> ·
+<a href="#specimens">Specimens</a> ·
+<a href="#run">Running the analysis</a> ·
+<a href="#progress">Progress panel</a> ·
+<a href="#chart">Chart</a> ·
+<a href="#exp">Experimental data</a> ·
+<a href="#logs">Summary and logs</a> ·
+<a href="#files">Studies and export</a> ·
+<a href="#settings">Settings</a> ·
+<a href="#trouble">Troubleshooting</a></p>
+
+<h2><a name="quick"></a>Quick start</h2>
+<ol>
+  <li><b>Set OOFEM:</b> the first time, set the OOFEM executable in <i>File → Settings</i>
+      (see <a href="#settings">Settings</a>).</li>
+  <li><b>Specimens:</b> check the specimen sizes in the table. The defaults are
+      100&nbsp;×&nbsp;100&nbsp;×&nbsp;400 and 150&nbsp;×&nbsp;150&nbsp;×&nbsp;700&nbsp;mm.</li>
+  <li><b>Experimental data (optional):</b> load a CSV file with <i>Add CSV…</i>.</li>
+  <li><b>Run:</b> press <i>Run analysis</i>. The curves grow in the chart while OOFEM is
+      computing.</li>
+  <li><b>Compare:</b> compare the computed curves with the experimental points.</li>
+  <li><b>Keep the results:</b> save the study, the chart or the results from the
+      <i>File</i> menu.</li>
+</ol>
+
+<h2><a name="model"></a>What is computed</h2>
+<p>For every specimen, a staggered analysis is run in OOFEM in two parts:</p>
+<ol>
+  <li><b>Moisture transport</b> (transient, nonlinear isotherm, material
+      <code>nlisomoisturemat</code>) computes the relative humidity in the prism as it
+      dries.</li>
+  <li><b>Mechanical analysis</b> (nonlinear static) uses that humidity field. Material:
+      <code>ConcreteFcmViscoelastic</code> with the <code>MPS</code> creep and shrinkage
+      model.</li>
+</ol>
+<p>In every time step the transport part is solved first; the time steps are given by
+the transport part.</p>
+
+<p><b>Geometry.</b> Thanks to symmetry, only <b>one eighth</b> of the prism is modelled:
+a/2&nbsp;×&nbsp;b/2&nbsp;×&nbsp;L/2. It uses a uniform mesh of 8&nbsp;×&nbsp;8&nbsp;×&nbsp;10
+hexahedral elements, the same for all sizes.</p>
+
+<p><b>Drying.</b> The four lateral faces of the prism are exposed to drying; the end
+faces are sealed.</p>
+
+<p><b>Strain.</b> The strain is the axial displacement u<sub>z</sub> of the node where
+the prism axis meets the end face, divided by L/2. That node lies at distance L/2 from
+the mid-height symmetry plane.</p>
+<p align="center">ε(t) = u<sub>z</sub>(t) / (L/2)</p>
+<p>Shrinkage gives negative strain.</p>
+
+<h3>Main default parameters</h3>
+<p>These parameters are the same for all specimens:</p>
+<table>
+<tr><th>Ambient relative humidity</th><td>0.50</td></tr>
+<tr><th>Initial relative humidity</th><td>0.99</td></tr>
+<tr><th>Surface transfer coefficient</th><td>0.7</td></tr>
+<tr><th>Moisture diffusion C1</th><td>3.31·10<sup>-2</sup> m²/day
+    (α<sub>0</sub> = 0.1, h<sub>C</sub> = 0.70, n = 10)</td></tr>
+<tr><th>Concrete</th><td>f<sub>cm28</sub> = 40 MPa, E = 30 GPa, w/c = 0.40, a/c = 4.5,
+    cement 400 kg/m³</td></tr>
+<tr><th>Shrinkage (MPS)</th><td>k<sub>sh</sub> = 1000·10<sup>-6</sup></td></tr>
+<tr><th>Time steps</th><td>35 steps from 0.01 to 36&nbsp;500 days</td></tr>
+</table>
+<p class="note">All parameters are in <code>sysbet/defaults/prism_tm.toml</code>
+(transport) and <code>prism_sm.toml</code> (mechanics). The values above are the
+defaults shipped with the program.</p>
+
+<h2><a name="specimens"></a>Specimens</h2>
+<p>Each table row is one prism, given by its <b>full</b> dimensions in mm:</p>
+<ul>
+  <li>a × b is the cross-section;</li>
+  <li>L is the height, that is, the length along the prism axis.</li>
+</ul>
+<p>The specimens differ only in their dimensions; all other parameters are the same.</p>
+<ul>
+  <li><b>Edit:</b> double-click a cell to change the name or a dimension.</li>
+  <li><b>Include or exclude:</b> the checkbox in the first column includes the specimen
+      in the next run.</li>
+  <li><b>Add, Remove:</b> add or remove specimens. Specimen names must be unique.</li>
+  <li><b>Colour:</b> each specimen has its own colour, used for its curve, its progress
+      panel and the experimental data assigned to it.</li>
+  <li><b>Write VTK output:</b> also writes the humidity and stress fields for
+      visualisation in ParaView. It is slower and uses more disk space.</li>
+</ul>
+
+<h2><a name="run"></a>Running the analysis</h2>
+<ul>
+  <li><b>Run analysis:</b> generates the OOFEM input files and starts one OOFEM process
+      per specimen. All specimens are computed at the same time.</li>
+  <li><b>Run directory:</b> each specimen is computed in its own directory,
+      <code>&lt;run directory&gt;/&lt;specimen name&gt;/</code>. A new run replaces the
+      results of the previous run of the same specimen.</li>
+  <li><b>Stop:</b> terminates all running OOFEM processes. Their results are not
+      used.</li>
+  <li><b>Locked table:</b> while the analysis runs, the specimen table cannot be
+      edited.</li>
+</ul>
+
+<h2><a name="progress"></a>Progress panel</h2>
+<p>The panel shows the progress reported by OOFEM itself:</p>
+<table>
+<tr><th>Bar</th><td>finished time steps out of all steps, and the time reached in
+  days</td></tr>
+<tr><th>Status</th><td>○ waiting, ▶ running, ✔ finished, ✖ failed, ■ stopped</td></tr>
+<tr><th>Last step</th><td>convergence of the nonlinear solver in the last finished step,
+  its number of iterations and its restarts, if any</td></tr>
+<tr><th>Iteration</th><td>relative error norms (force and displacement) of the latest
+  iteration of the mechanical solver, compared with the tolerance</td></tr>
+<tr><th>Elapsed</th><td>computing time so far</td></tr>
+</table>
+
+<h2><a name="chart"></a>Chart</h2>
+<ul>
+  <li><b>Computed curves:</b> lines, one colour per specimen. A dashed line means the
+      analysis is still running.</li>
+  <li><b>Experimental data:</b> hollow circles, in the colour of the specimen they are
+      assigned to. Grey means not assigned.</li>
+  <li><b>Hover:</b> point at a curve or a marker to see its exact time and strain.</li>
+  <li><b>Time axis:</b> <i>Logarithmic time axis</i> switches between a logarithmic and
+      a linear time axis.</li>
+  <li><b>Toolbar:</b>
+    <ul>
+      <li>⌂ resets the view;</li>
+      <li>the arrows step back and forward through views;</li>
+      <li>✥ pans and 🔍 zooms with the mouse;</li>
+      <li>the disk icon saves the chart as an image.</li>
+    </ul>
+  </li>
+</ul>
+
+<h2><a name="exp"></a>Experimental data</h2>
+<p><i>Add CSV…</i> loads a text file:</p>
+<ul>
+  <li>the <b>first column</b> is time in days;</li>
+  <li>every <b>further column</b> is one measured series of <b>absolute strain</b>, for
+      example <code>-3.2e-4</code>, with shrinkage negative.</li>
+</ul>
+<pre>time;small;large
+1;-0,000062;-0,000036
+7;-0,000287;-0,000184
+28;-0,000458;-0,000347</pre>
+<p>The loader accepts:</p>
+<ul>
+  <li><b>Separators:</b> comma, semicolon, tab or spaces.</li>
+  <li><b>Decimal comma:</b> accepted when the separator is not a comma.</li>
+  <li><b>Header row:</b> optional; its column names become the series names. Without a
+      header, the file name is used.</li>
+  <li><b>Other content:</b> lines starting with <code>#</code> and empty cells are
+      ignored.</li>
+</ul>
+<p>Choose the specimen a series belongs to in the <i>Specimen</i> column, so it is drawn
+in that specimen's colour. A series whose name contains the first word of a specimen
+name, such as "small" or "large", is assigned automatically. The checkbox shows or hides
+the series.</p>
+
+<h2><a name="logs"></a>Summary and logs</h2>
+<ul>
+  <li><b>Summary tab:</b> shown by default. It lists the start of each run, the result
+      or error of every specimen (final strain, number of steps, computing time) and
+      the end of the run.</li>
+  <li><b>Specimen tabs:</b> one per specimen, with the complete OOFEM output. The tab
+      title shows the run status.</li>
+  <li><b>Log file:</b> the full output is also saved as <code>oofem.log</code> in the
+      run directory of the specimen.</li>
+</ul>
+
+<h2><a name="files"></a>Studies and export (File menu)</h2>
+<ul>
+  <li><b>New, Open, Save study:</b> a study (JSON file) stores the specimens, the VTK
+      option and the loaded CSV files with their assignment to specimens.</li>
+  <li><b>Export chart:</b> saves the chart as PNG, PDF or SVG.</li>
+  <li><b>Export results (CSV):</b> writes <code>strain_&lt;specimen&gt;.csv</code> for
+      every finished specimen, with the columns time [d], strain [–] and
+      u<sub>z</sub> [m].</li>
+</ul>
+
+<h2><a name="settings"></a>Settings</h2>
+<ul>
+  <li><b>OOFEM executable:</b> the OOFEM program used for the analysis. It must be built
+      with the <b>DSS</b> sparse solver (CMake option <code>USE_DSS=ON</code>). If the
+      field is empty, the environment variable <code>OOFEM_EXE</code> or
+      <code>oofem</code> on the PATH is used.</li>
+  <li><b>Run directory:</b> where the run directories of the specimens are created.</li>
+</ul>
+<p class="note">The settings are stored in <code>~/.config/sysbet/settings.json</code>.</p>
+
+<h2><a name="trouble"></a>Troubleshooting</h2>
+<table>
+<tr><th>"this OOFEM build has no DSS solver"</th>
+    <td>Select an OOFEM executable built with <code>USE_DSS=ON</code> in
+    <i>File → Settings</i>.</td></tr>
+<tr><th>"OOFEM could not be started"</th>
+    <td>The path in the settings is not an executable program.</td></tr>
+<tr><th>"OOFEM failed (exit code …)"</th>
+    <td>See the specimen's log tab or <code>oofem.log</code> in its run directory.</td></tr>
+<tr><th>CSV file cannot be read</th>
+    <td>The message names the row that is not a number. Check the separator and the
+    header.</td></tr>
+</table>
+
+</body>
+</html>

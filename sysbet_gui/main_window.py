@@ -27,6 +27,7 @@ from sysbet.results import write_csv
 from sysbet.settings import Settings
 
 from .appinfo import APP_NAME, COPYRIGHT
+from .help_window import HelpWindow
 from .log_panel import LogPanel
 from .plot_widget import PALETTE, StrainPlot
 from .progress_widget import STATUS, SpecimenProgress
@@ -97,6 +98,7 @@ class MainWindow(QMainWindow):
         self.exp_series = []      # loaded ExperimentalSeries, in table order
         self.last_snapshot = {}   # specimen name -> last progress Snapshot of the run
         self.run_started = None   # time.monotonic() at the start of the run
+        self.help_window = None   # created on first use, then reused
 
         self.controller = RunController(self)
         self.controller.updated.connect(self._on_updated)
@@ -231,6 +233,9 @@ class MainWindow(QMainWindow):
         action(m, "Se&ttings…", self.edit_settings)
         m.addSeparator()
         action(m, "&Quit", self.close, QKeySequence.Quit)
+
+        m = self.menuBar().addMenu("&Help")
+        action(m, "&User guide", self.show_help, QKeySequence.HelpContents)
 
     # ================================================================== specimens
     def _color_for(self, name):
@@ -502,6 +507,12 @@ class MainWindow(QMainWindow):
             write_csv(Path(folder) / f"strain_{spec.dirname}.csv", h)
         self.statusBar().showMessage(f"{len(self.histories)} result file(s) written to "
                                      f"{folder}", 5000)
+
+    def show_help(self, anchor=None):
+        """Opens the user guide in its own window (optionally at a section anchor)."""
+        if self.help_window is None:
+            self.help_window = HelpWindow(self)
+        self.help_window.show_section(anchor)
 
     def edit_settings(self):
         dlg = SettingsDialog(self.settings, self)

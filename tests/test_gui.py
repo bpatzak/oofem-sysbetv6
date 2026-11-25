@@ -77,3 +77,15 @@ def test_log_panel_summary_first_and_specimen_tabs(app):
     assert panel.logs["large"].toPlainText() == "Solving [step number 1, time 1e-2]"
     lines = panel.summary.toPlainText().splitlines()
     assert lines[0].endswith("Run started") and lines[1].strip() == "small: 100 x 100 x 400 mm"
+
+
+def test_help_window_is_reused_and_navigates(window, app):
+    from PySide6.QtCore import QUrl
+    window.show_help()
+    helpwin = window.help_window
+    assert "user guide" in helpwin.browser.toPlainText()
+    helpwin._on_link(QUrl("#exp"))
+    assert helpwin.browser.verticalScrollBar().value() > 0
+    window.show_help()
+    assert window.help_window is helpwin
+    helpwin.close()
