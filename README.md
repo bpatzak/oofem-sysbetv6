@@ -97,8 +97,11 @@ Example build (release mode, sm and tm modules are on by default):
 
 ```
 git clone -b devel https://github.com/bpatzak/oofem.git
+cd oofem
+git submodule update --init --recursive
+cd ..
 cmake -S oofem -B oofem/build -DCMAKE_BUILD_TYPE=Release -DUSE_DSS=ON
-cmake --build oofem/build -j
+cmake --build oofem/build -j8
 ```
 
 The executable is then `oofem/build/oofem`.
@@ -124,7 +127,7 @@ GUI then reports "this OOFEM build has no DSS solver".
 
 - **Specimens:** edit the name and the full dimensions a, b and L in mm, where L is the
   height. Untick a row to leave that specimen out of the analysis. The defaults are
-  100×100×400 mm and 150×150×700 mm.
+  100×100×400 mm and 400×400×800 mm.
 - **Write VTK output:** adds the `vtkxml` module to both sub-problems, so the results
   can be viewed in ParaView. It is off by default because it is slower.
 
@@ -188,7 +191,6 @@ time;small;large
 ## Project structure
 
 ```
-template/          original generators and TOML files (reference, unchanged)
 sysbet/            computation core, independent of the GUI (usable by a future web app)
   defaults/        default parameters: prism_tm.toml, prism_sm.toml
   generators/      OOFEM input generators (shared uniform mesh, tm, sm, staggered master)
@@ -203,6 +205,7 @@ sysbet/            computation core, independent of the GUI (usable by a future 
   cli.py           command line interface
 sysbet_gui/        PySide6 desktop application
 tests/             pytest tests (python -m pytest)
+validation-Bryant/ validation data for Bryant and Vadhanavikkit tests (1987)
 ```
 
 ## Differences from the template generators
@@ -234,9 +237,44 @@ merged into the defaults, for example:
 To expose a parameter in the GUI, add a widget that writes the value into these dicts.
 The generators do not need to change.
 
+## Help
+The software generates meshes and assings hygro-mechanical material models. The material
+models are described in [OOFEM Material Library Manual](https://www.oofem.org/resources/doc/matlibmanual/html/index.html)
+
+
+## Validation for Bryant and Vadhanavikkit's shrinkage tests
+
+Experimental data: A. H. Bryant and C. Vadhanavikkit: Creep, Shrinkage-Size, and Age at Loading Effects, 
+Materials Journal, 1987.
+
+Axial strains of two prisms are simulated on drying, 100×100×400 and 400×400×1600 mm. The latter prism is reduced to 400×400×800 mm.
+Both prisms were made from the same concrete; cement mass 390 kg/m3, water mass 183 kg/m3, w/c=0.47, a/c=5.09.
+Mean cylinder compressive strength at 8 days 50.1 MPa.
+The drying started at 8 days from all sides (in simulation, drying assigned only to rectangular sides).
+The asymptote of autogeneous shrinkage is estimated as -50e-6.
+Transport model uses nonlinear isotropic moisture material with Kuenzel isotherm and 
+Bažant-Najjar permeability function.
+The mechanical model uses isotropic damage material combined with MPS model for creep and shrinkage.
+RH change corresponds to a strain change by the factor ksh = 1900e-6.
+
+![Fig. 1 – Validation of Bryant and Vadhanavikkit's prisms.](validation-Bryant/Screenshot.png)
+*Fig. 1 – Validation of Bryant and Vadhanavikkit's prisms.*
+
+![Fig. 2 – Validation of Bryant and Vadhanavikkit's prism 400×400×800. Transport task (left) and mechanical task (right).](validation-Bryant/Prism-400x400x800.png)
+*Fig. 2 – Validation of Bryant and Vadhanavikkit's prisms. Transport task (left) and mechanical task (right).*
+
+
 ## Known OOFEM limitation
 
 The export modules of the sub-problems of a `StaggeredProblem` are not terminated at the
 end of the analysis (`StaggeredProblem` does not forward `terminateAnalysis`). As a
 result, the progress file has no final `end` record. The application therefore takes the
 end of the run from the OOFEM exit code.
+
+## License
+This software is licensed under the GNU Lesser General Public License v3.0 (LGPL-3.0).
+
+## Acknowledgements
+Software development was supported by the Technology Agency of the Czech Republic, under the project TS01030114.
+
+
