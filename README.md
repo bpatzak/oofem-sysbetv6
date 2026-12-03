@@ -275,6 +275,9 @@ end of the run from the OOFEM exit code.
 This software is licensed under the GNU Lesser General Public License v3.0 (LGPL-3.0).
 
 ## Acknowledgements
-Software development was supported by the Technology Agency of the Czech Republic, under the project TS01030114.
+Software development was supported by the Technology Agency of the Czech Republic, under the project TS01030114 and
+by the European Union under the project INODIN, no. CZ.02.01.01/00/23_020/0008487.
 
-
+## Authors
+Bořek Patzák, Vít Šmilauer, Milan Macho
+Czech Technical University in Prague, Faculty of Civil Engineering, Thákurova 7, 166 29 Praha 6, Czech Republic
