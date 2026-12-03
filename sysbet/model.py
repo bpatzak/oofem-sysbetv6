@@ -53,7 +53,7 @@ class Specimen:
 def default_specimens():
     """The two default sizes: 100x100x400 mm and 150x150x700 mm."""
     return [Specimen("small 100x100x400", 0.10, 0.10, 0.40),
-            Specimen("large 150x150x700", 0.15, 0.15, 0.70)]
+            Specimen("large 400x400x800", 0.40, 0.40, 0.80)]
 
 
 def load_defaults():

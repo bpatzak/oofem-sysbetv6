@@ -34,14 +34,34 @@ import tomllib
 
 from .prism_mesh import FACES, PrismMesh
 
-REQUIRED = ["size", "nel", "dry", "density", "capa", "isothermtype", "permeabilitytype",
-            "C1", "alpha0", "hC", "n", "rh_env", "a", "rh0", "times", "alpha",
-            "elem_offset", "output"]
+REQUIRED = ["size", "nel", "dry",  "material" , "rh_env", "a", "rh0", "times", "alpha", "elem_offset", "output"]
 OPTIONAL = ["vtk"]
 
 # Brick1mt boundary ids of the element faces (as in the OOFEM LSpace element):
 # 1 bottom (z-), 2 top (z+), 3 y-, 4 x+, 5 y+, 6 x-
 FACE_ID = {"zmin": 1, "zmax": 2, "ymin": 3, "xmax": 4, "ymax": 5, "xmin": 6}
+
+def fmt(v):
+    """Formats a scalar value of an OOFEM record."""
+    if isinstance(v, bool):
+        raise ValueError("bool not allowed here")
+    if isinstance(v, float):
+        return f"{v:.10g}"
+    return str(v)
+
+def record(tbl):
+    """dict -> OOFEM record text (see the module docstring)."""
+    parts = []
+    for k, v in tbl.items():
+        if v is True:
+            parts.append(k)
+        elif v is False:
+            continue
+        elif isinstance(v, list):
+            parts += [k, str(len(v))] + [fmt(x) for x in v]
+        else:
+            parts += [k, fmt(v)]
+    return " ".join(parts)
 
 
 def validate(cfg):
@@ -62,7 +82,11 @@ def validate(cfg):
     for f in cfg["dry"]:
         if f not in FACES:
             raise ValueError(f"tm: invalid drying face '{f}' (choose from {', '.join(FACES)})")
-
+    for m in cfg["material"]:
+        if "type" not in m or "params" not in m:
+            raise ValueError("sm: each [[material]] needs 'type' and [material.params]")
+    if not isinstance(cfg["material"], list) or len(cfg["material"]) != 1:
+        raise ValueError("tm: exactly one [[material]] table is required")
 
 def output_base(output):
     """Base name of the OOFEM output: 'dir/Prism-tm.in' -> 'Prism-tm'."""
@@ -74,6 +98,7 @@ def build_tm(cfg):
     validate(cfg)
     a, b, L = cfg["size"]
     dry = set(cfg["dry"])
+    mat = cfg["material"][0]
     vtk = cfg.get("vtk", True)
     mesh = PrismMesh(cfg["size"], cfg["nel"], cfg["elem_offset"])
 
@@ -107,9 +132,7 @@ def build_tm(cfg):
     out += mesh.element_records("Brick1mt")
     w("SimpleTransportCS 1 mat 1 set 1")
     # the trailing '.' after n is kept from the template generator (OOFEM reads "10." fine)
-    w(f"nlisomoisturemat 1 d {cfg['density']:g} isothermtype {cfg['isothermtype']} "
-      f"capa {cfg['capa']:g} permeabilitytype {cfg['permeabilitytype']} C1 {cfg['C1']:g} "
-      f"alpha0 {cfg['alpha0']:g} hC {cfg['hC']:g} n {cfg['n']:g}.")
+    w(f"{mat['type']} 1 " + record(mat["params"]))
     # loadtype 3 = convection; dof 14 = relative humidity
     w(f"constantsurfaceload 1 loadTimeFunction 1 dofs 1 14 components 1 {cfg['rh_env']:g} "
       f"properties 1 a {cfg['a']:g} loadtype 3 set 2")

@@ -1,3 +1,0 @@
-Prism-tmsm-1.out
-Hygro-mechanical behavior
-StaggeredProblem nsteps 4 timeDefinedByProb 1 prob1 "Prism-tm.in" prob2 "Prism-sm.in"

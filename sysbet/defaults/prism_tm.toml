@@ -2,30 +2,20 @@
 # 100x100x400 mm prism, one eighth modelled (edit size to change)
 
 # --- geometry and mesh ---
-size = [0.1, 0.1, 0.4]         # full prism a, b, L [m]
-nel  = [8, 8, 10]              # elements in x, y, z (uniform mesh, same as sm)
+size = [0.1, 0.1, 0.4]         # full prism a, b, L [m], will be replaced from GUI
+nel  = [10, 10, 2]             # elements in x, y, z
 dry  = ["xmax", "ymin"]        # faces with convective load; others insulated
 
-# --- material (nlisomoisturemat) ---
-density = 2400.0
-capa = 140.0
-isothermtype = 0
-permeabilitytype = 1
-C1 = 3.31e-2                   # [m2/day]
-alpha0 = 0.1
-hC = 0.70
-n = 10.0
-
 # --- loading and initial condition ---
-rh_env = 0.50                  # ambient relative humidity
-a = 0.7                        # surface transfer coefficient
-rh0 = 0.99                     # initial relative humidity
+rh_env = 0.60                  # ambient relative humidity
+a = 1.0                        # surface transfer coefficient
+rh0 = 0.98                     # initial relative humidity
 
 # --- time integration ---
 alpha = 0.5                    # 0.5 = Crank-Nicolson
-times = [0.01, 0.02, 0.08, 0.32, 0.64, 0.95, 1.0, 1.01, 1.02, 1.04, 1.08,
-         1.12, 1.16, 1.3, 1.4, 1.6, 1.8, 2.0, 3.0, 4.0, 8.0, 12, 16, 22,
-         32, 64, 100, 250, 500, 1000, 2000, 4000, 8000, 12000, 36500]   # [days]
+times = [0.01, 0.02, 0.08, 0.32, 0.64, 0.95, 1.0, 1.04, 1.08,
+         1.12, 1.16, 1.3, 1.4, 1.6, 1.8, 2.0, 3.0, 4.0, 8.0, 12, 16, 22, 28,
+         40, 64, 100, 250, 500, 1000, 2000, 4000, 8000, 12000, 36500]   # [days]
 
 # --- export ---
 vtk = false                    # VTK (vtkxml) output of humidity
@@ -33,3 +23,18 @@ vtk = false                    # VTK (vtkxml) output of humidity
 # --- output ---
 elem_offset = 0                # added to element numbers
 output = "Prism-tm.in"      # the .out name in the header is derived from this
+
+# --- material (nlisomoisturemat) ---
+[[material]]
+type = "nlisomoisturemat"
+[material.params]
+d = 2400.0               # [kg/m3]
+isothermtype = 3
+wf = 140.0                 # [kg/m3]
+b = 1.4
+permeabilitytype = 1
+C1 = 0.016                     # moisture permeability [kg/m/day]
+alpha0 = 0.01
+hC = 0.77
+n = 12
+#capa = 150.0                   # [kg/m3]

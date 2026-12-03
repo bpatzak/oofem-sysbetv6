@@ -7,8 +7,8 @@ description = "Hygro-mechanical analysis, time in days"   # 3rd line of the OOFE
 elem_offset = 0                # added to element numbers
 
 # --- geometry and mesh (same meaning as in the transport case file) ---
-size = [0.1, 0.1, 0.4]         # full prism a, b, L [m]
-nel  = [8, 8, 10]              # elements in x, y, z (uniform mesh, same as tm)
+size = [0.1, 0.1, 0.4]         # full prism a, b, L [m], will be replaced from GUI
+nel  = [10, 10, 10]              # elements in x, y, z (uniform mesh, same as tm)
 element_type = "LSpaceBB"
 vtk = false                    # write the [vtkxml] export module (table below)
 
@@ -47,55 +47,92 @@ element_output = "{ 0 }"
 [crosssection]
 material = 1                   # material number used by SimpleCS
 
-# --- materials (numbered in order; viscomat in material 1 refers to material 2) ---
-[[material]]
-type = "ConcreteFcmViscoelastic"
-[material.params]
-d = 0.0
-talpha = 0.0
-n = 0.2
-E = 30000.0
-Gf = -1
-ft = -1
-softtype = 1
-multiplecrackshear = true             # flag
-viscomat = 2                          # number of the MPS material below
-shearstrengthtype = 1
-timeDepFracturing = true              # flag
-fib_s = 0.25
-fcm28 = 40.0
-timeFactor = 1.0
-stiffnessFactor = 1e6
-ft28 = 4.0
-gf28 = 100e-6
-ncracks = 2
-castingTime = 0.0
-sheartype = 2
-sf = 20.0
-shearCoeffNumer = 0.01
-normalCoeffNumer = 0.05
+# --- materials (numbered in order; viscomat refers to material 2) ---
+# [[material]]
+# type = "ConcreteFcmViscoelastic"  #Fixed crack model - may lead to convergence issues on large samples, need to be linked to model #2
+# [material.params]
+# d = 0.0
+# talpha = 0.0
+# n = 0.2
+# E = 30000.0
+# Gf = -1
+# ft = -1
+# softtype = 1
+# multiplecrackshear = true             # flag
+# viscomat = 2                          # number of the MPS material below
+# shearstrengthtype = 1
+# timeDepFracturing = true              # flag
+# fib_s = 0.25
+# fcm28 = 50.1
+# timeFactor = 1.0
+# stiffnessFactor = 1e6
+# ft28 = 4.1
+# gf28 = 100e-6
+# ncracks = 2
+# castingTime = 0.0
+# sheartype = 2
+# sf = 1.0
+# shearCoeffNumer = 0.05
+# normalCoeffNumer = 0.05
+# 
+# [[material]]
+# type = "MPS" #MPS viscoelastic model - may run as a standalone model, no cracks
+# [material.params]
+# d = 0.0
+# n = 0.2
+# talpha = 0.0
+# mode = 0
+# fc = 50.1
+# cc = 390.0
+# "w/c" = 0.47
+# "a/c" = 5.09
+# timefactor = 1.0
+# lambda0 = 1.0
+# begoftimeofinterest = 1e-4
+# endoftimeofinterest = 2e4
+# CoupledAnalysisType = 2
+# ksh = 2000e-6
+# k3 = 10.0 #10.0
+# p = 1000.0 #1000.0
+# #mus = 0.5
+# castingTime = 0.0
+# relMatAge = 8.0
+# alphae = 10.0  #Equivalent time due to RH, default 10.
+# alphar = 0.1 #Relaxation time, default 0.1
+# alphas = 0.1 #Solidification time, default 0.1
 
 [[material]]
-type = "MPS"
+type = "MPSdamMat" #isotropic damage material model
 [material.params]
 d = 0.0
 n = 0.2
 talpha = 0.0
 mode = 0
-fc = 40.0
-cc = 400.0
-"w/c" = 0.40
-"a/c" = 4.5
+fc = 50.1
+cc = 390.0
+"w/c" = 0.47
+"a/c" = 5.09
 timefactor = 1.0
 lambda0 = 1.0
 begoftimeofinterest = 1e-4
 endoftimeofinterest = 2e4
 CoupledAnalysisType = 2
-ksh = 1000e-6
-k3 = 35.0
-p = 1000.0
+ksh = 1900e-6
+k3 = 10.0 #10.0
+p = 1000.0 #1000.0
 castingTime = 0.0
-relMatAge = 7.0
+relMatAge = 8.0
+alphae = 10.0  #Equivalent time due to RH, default 10.
+alphar = 0.1 #Relaxation time, default 0.1
+alphas = 0.1 #Solidification time, default 0.1
+timeDepFracturing = ""
+fib_s = 0.200000
+Ft28 = 4.1
+Gf28 = 100e-6
+b4_cem_type = 0 
+b4_eps_au_infty = -50e-6
+isotropic = ""
+
 
 # --- node on the prism axis whose displacement is read in the CHECK block ---
 [check]
